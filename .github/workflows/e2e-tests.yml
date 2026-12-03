@@ -6,7 +6,7 @@ on:
       scope:
         description: Browser coverage to execute
         type: choice
-        options: [smoke, full]
+        options: [smoke, full, tc10]
         default: smoke
       fixture_profile:
         description: Strict source, or explicitly approved isolated Phase 4 fixture
