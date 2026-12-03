@@ -118,7 +118,12 @@ def main():
         hashes['.github/workflows/e2e-tests.yml'] = hashlib.sha256((REPO / '.github/workflows/e2e-tests.yml').read_bytes()).hexdigest()
         before = fixture()
         locks = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((STATE / 'locks').glob('*')) if p.is_file()}
+        lock_path = STATE / 'locks/composer.lock'
+        lock_data = json.loads(lock_path.read_text()) if lock_path.exists() else {}
+        oro_packages = {p['name']: {'version': p['version'], 'source_reference': p.get('source', {}).get('reference')}
+                        for p in lock_data.get('packages', []) if p['name'].startswith('oro/')}
         write('provenance.json', {'application_source_sha': application_sha, 'harness_sha': sha, 'file_sha256': hashes, 'dependency_lock_sha256': locks,
+                                 'oro_packages': oro_packages,
                                  'fixture_profile': PROFILE,
                                  'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
                                  'advisory_exception': PROFILE != 'strict',
