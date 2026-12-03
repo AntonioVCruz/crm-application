@@ -17,6 +17,10 @@ REPO = Path(__file__).resolve().parents[3]
 STATE = Path(os.environ['ORO_E2E_STATE_DIR']).resolve()
 REPORT = Path(os.environ['E2E_REPORT_DIR']).resolve()
 DATABASE = 'postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42'
+PROFILE = os.environ.get('E2E_FIXTURE_PROFILE', 'strict')
+if PROFILE not in {'strict', 'phase4-fixture'}:
+    raise SystemExit('Unsupported fixture profile.')
+PATCH = REPO / 'tests/E2E/docker/fixture-compatibility.patch' if PROFILE == 'phase4-fixture' else None
 
 
 def inside(path, parent):
@@ -77,7 +81,9 @@ def main():
             for value in values.values():
                 print(f'::add-mask::{value}')
         write('configuration.json', {'scope': os.environ.get('E2E_SCOPE', 'smoke'), 'database_image': DATABASE,
-                                     'cli_version': '3.0.0', 'source_patch': None, 'advisory_exception': False})
+                                     'cli_version': '3.0.0', 'fixture_profile': PROFILE,
+                                     'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
+                                     'advisory_exception': PROFILE == 'phase4-fixture'})
     elif mode == 'provenance':
         sha = command(['git', '-C', str(REPO), 'rev-parse', 'HEAD'])
         if sha != os.environ['E2E_COMMIT']:
@@ -88,6 +94,9 @@ def main():
         before = fixture()
         locks = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((STATE / 'locks').glob('*')) if p.is_file()}
         write('provenance.json', {'application_source_sha': sha, 'harness_sha': sha, 'file_sha256': hashes, 'dependency_lock_sha256': locks,
+                                 'fixture_profile': PROFILE,
+                                 'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
+                                 'advisory_exception': PROFILE == 'phase4-fixture',
                                  'application_image': (STATE / 'application-image.txt').read_text().strip(),
                                  'database_image': (STATE / 'database-image.txt').read_text().strip(),
                                  'run_id': os.environ.get('E2E_RUN_ID'), 'run_attempt': os.environ.get('E2E_RUN_ATTEMPT'),

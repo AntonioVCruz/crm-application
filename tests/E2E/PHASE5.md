@@ -1,5 +1,20 @@
 # Optional GitHub Actions browser checks
 
+Hosted update (2026-12-03): the workflow was installed on the user's fork and
+[run 47152791447](https://github.com/AntonioVCruz/crm-application/actions/runs/47152791447)
+failed during Composer dependency resolution under the strict advisory policy.
+Gate, checkout, CLI installation, private fixture preparation, artifact upload
+and cleanup passed; browser execution was skipped. Hosted browser connectivity
+remains unverified. The two secrets and two variables are configured on the fork.
+
+The pending optional `fixture_profile=phase4-fixture` applies the two-line
+compatibility patch only to the archived build source and permits only the
+eight known Twig advisory IDs. Audit findings stay visible, and any additional
+advisory still fails the build. Strict mode remains the default. Using this
+profile on GitHub requires explicit hosted-fixture approval: the user approved
+up to three hosted smoke attempts on 2026-12-03. This is not an upstream security fix.
+The original local-phase record follows for historical context.
+
 The workflow at `.github/workflows/e2e-tests.yml` is prepared for review and
 validated locally. **Hosted execution is unverified.** No workflow was pushed,
 repository secret or variable changed, or new cloud browser run started during

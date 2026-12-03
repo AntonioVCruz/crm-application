@@ -8,6 +8,11 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
+      fixture_profile:
+        description: Strict source, or explicitly approved isolated Phase 4 fixture
+        type: choice
+        options: [strict, phase4-fixture]
+        default: strict
 
 permissions:
   contents: read
@@ -57,6 +62,7 @@ jobs:
     env:
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
       E2E_SCOPE: ${{ inputs.scope }}
+      E2E_FIXTURE_PROFILE: ${{ inputs.fixture_profile }}
       E2E_BRANCH: ${{ github.ref_name }}
       E2E_COMMIT: ${{ github.sha }}
       E2E_RUN_ID: ${{ github.run_id }}

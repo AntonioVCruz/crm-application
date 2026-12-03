@@ -27,7 +27,7 @@ foreach ($advisories as $advisory) {
     $composer['config']['policy']['advisories']['ignore-id'][$advisory] = [
         'on-block' => true,
         'on-audit' => false,
-        'reason' => 'Explicitly approved localhost-only E2E build exception; retain the audit finding.',
+        'reason' => 'Explicitly approved isolated E2E fixture exception; retain the audit finding.',
     ];
 }
 file_put_contents($file, json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
