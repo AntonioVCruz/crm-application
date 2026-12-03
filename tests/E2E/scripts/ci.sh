@@ -12,8 +12,19 @@ installer="$script_dir/install-orocrm.sh"
 
 case "${1:-}" in
     build)
-        unset ORO_E2E_SOURCE_PATCH
-        export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=0
+        case "${E2E_FIXTURE_PROFILE:-strict}" in
+            strict) unset ORO_E2E_SOURCE_PATCH; export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=0 ;;
+            phase4-fixture)
+                # Dispatching this profile needs explicit hosted-fixture approval.
+                export ORO_E2E_SOURCE_PATCH="$repo/tests/E2E/docker/fixture-compatibility.patch"
+                export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=1
+                ;;
+            release-fixture)
+                unset ORO_E2E_SOURCE_PATCH
+                export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=1
+                ;;
+            *) echo 'Unsupported fixture profile.' >&2; exit 2 ;;
+        esac
         bash "$installer" up
         python3 "$support" provenance
         ;;

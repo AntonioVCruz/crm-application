@@ -8,6 +8,11 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
+      fixture_profile:
+        description: Strict source, or explicitly approved isolated Phase 4 fixture
+        type: choice
+        options: [strict, phase4-fixture, release-fixture]
+        default: strict
       application_source:
         description: Application revision to build with this harness
         type: choice
@@ -62,7 +67,7 @@ jobs:
     env:
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
       E2E_SCOPE: ${{ inputs.scope }}
-      E2E_FIXTURE_PROFILE: strict
+      E2E_FIXTURE_PROFILE: ${{ inputs.fixture_profile }}
       E2E_APPLICATION_SOURCE: ${{ inputs.application_source }}
       E2E_BRANCH: ${{ github.ref_name }}
       E2E_COMMIT: ${{ github.sha }}

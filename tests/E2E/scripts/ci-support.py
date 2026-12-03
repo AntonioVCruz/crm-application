@@ -17,8 +17,10 @@ REPO = Path(__file__).resolve().parents[3]
 STATE = Path(os.environ['ORO_E2E_STATE_DIR']).resolve()
 REPORT = Path(os.environ['E2E_REPORT_DIR']).resolve()
 DATABASE = 'postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42'
-PROFILE = 'strict'
-PATCH = None
+PROFILE = os.environ.get('E2E_FIXTURE_PROFILE', 'strict')
+if PROFILE not in {'strict', 'phase4-fixture', 'release-fixture'}:
+    raise SystemExit('Unsupported fixture profile.')
+PATCH = REPO / 'tests/E2E/docker/fixture-compatibility.patch' if PROFILE == 'phase4-fixture' else None
 SOURCES = {
     'upstream-master': ('f32a37e5e643243eba05c6831bbbdd5dd9124a51', 'master'),
     'release-7.0.4': ('a37584eabd25ab46fce869b7d2849f037b77a9ec', '7.0.4'),
