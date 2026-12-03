@@ -96,9 +96,15 @@ test exception, not a vulnerability fix or production deployment recommendation.
 The release fixture uses no development compatibility patch. Unexpected
 advisories still fail. Do not enable either exception without explicit approval.
 
-The source distribution does not commit resolved dependency locks. Each build
-retains private locks and reports their hashes; fresh resolution may drift.
-Digest-pinned toolchains alone do not freeze the application dependency graph.
+Development source does not commit resolved dependency locks; release 7.0.4 does.
+By default the installer preserves source locks. Each build retains private
+locks and reports their hashes; fresh resolution may drift. Digest-pinned
+toolchains alone do not freeze the application dependency graph. An explicit
+release-only `security-refresh` option updates compatible Symfony dependencies
+within declared constraints; it records original/new lock hashes and resolved
+versions. It does not broaden the advisory allowlist or apply the development
+compatibility patch. That result is a release-based deployment with updated
+dependencies, not the original release dependency graph.
 
 The fork operator owns the demonstration suite, credentials and failure triage.
 An upstream suite, service plan, token holder, budget and rotation/removal

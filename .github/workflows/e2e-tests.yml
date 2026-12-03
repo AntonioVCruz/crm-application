@@ -18,6 +18,11 @@ on:
         type: choice
         options: [checkout, upstream-master, release-7.0.4]
         default: checkout
+      dependency_profile:
+        description: Preserve source locks, or refresh compatible Symfony release dependencies
+        type: choice
+        options: [source-lock, security-refresh]
+        default: source-lock
 
 permissions:
   contents: read
@@ -69,6 +74,7 @@ jobs:
       E2E_SCOPE: ${{ inputs.scope }}
       E2E_FIXTURE_PROFILE: ${{ inputs.fixture_profile }}
       E2E_APPLICATION_SOURCE: ${{ inputs.application_source }}
+      E2E_DEPENDENCY_PROFILE: ${{ inputs.dependency_profile }}
       E2E_BRANCH: ${{ github.ref_name }}
       E2E_COMMIT: ${{ github.sha }}
       E2E_RUN_ID: ${{ github.run_id }}

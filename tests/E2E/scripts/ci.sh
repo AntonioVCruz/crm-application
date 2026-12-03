@@ -12,6 +12,11 @@ installer="$script_dir/install-orocrm.sh"
 
 case "${1:-}" in
     build)
+        case "${E2E_DEPENDENCY_PROFILE:-source-lock}" in
+            source-lock) export ORO_E2E_REFRESH_RELEASE_SYMFONY=0 ;;
+            security-refresh) export ORO_E2E_REFRESH_RELEASE_SYMFONY=1 ;;
+            *) echo 'Unsupported dependency profile.' >&2; exit 2 ;;
+        esac
         case "${E2E_FIXTURE_PROFILE:-strict}" in
             strict) unset ORO_E2E_SOURCE_PATCH; export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=0 ;;
             phase4-fixture)
