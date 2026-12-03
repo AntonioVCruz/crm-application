@@ -99,7 +99,7 @@ def main():
         if not re.fullmatch(r'[A-Za-z0-9_-]+', suite):
             raise ValueError('Invalid suite ID.')
         request = urllib.request.Request(f'https://app.testrigor.com/api/v1/apps/{suite}/status',
-                                         headers={'auth-token': os.environ['TESTRIGOR_API_KEY'], 'Accept': 'application/json'})
+                                         headers={'auth-token': os.environ['TESTRIGOR_API_KEY'], 'Accept': 'application/json', 'User-Agent': 'node'})
         with urllib.request.urlopen(request, timeout=30) as response:
             status = json.load(response)
         if status.get('status') != 'Finished':
