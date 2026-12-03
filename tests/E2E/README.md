@@ -1,8 +1,9 @@
 # OroCRM browser E2E environment
 
 The optional manual GitHub Actions workflow and its configuration, local
-validation and unresolved hosted-build prerequisites are documented in
-[Phase 5](PHASE5.md). Hosted CI has not been executed.
+validation and source-build profiles are documented in
+[Phase 5](PHASE5.md). Hosted smoke passed on the explicitly approved patched
+fixture; strict-source dependency resolution remains blocked.
 
 The initial browser smoke covers authentication, the empty Contacts list and
 logout. Five consecutive clean cloud runs were verified against the pinned

@@ -1,5 +1,21 @@
 # Optional GitHub Actions browser checks
 
+Hosted result (2026-12-03): **smoke passed on GitHub Actions** in
+[run 47157155550](https://github.com/AntonioVCruz/crm-application/actions/runs/47157155550) at source/harness
+`71d683487fbbec6c887075e10a9fae4c581f2c5e` plus the explicitly approved fixture patch.
+JUnit: **1 case, 0 failures, 0 skips**; CLI exit 0; trusted localhost HTTPS;
+final fixture clean with both default groups preserved. The downloadable
+artifact includes the Composer audit with 8 known Twig findings.
+The vulnerabilities were not fixed. Saved suite content/settings are unchanged.
+This verifies the smoke route only, not all 14 hosted cases or a reliability streak.
+
+Two of three approved fixture attempts were used. The first fixture attempt
+[47154122893](https://github.com/AntonioVCruz/crm-application/actions/runs/47154122893)
+also passed; the final revision adds audit artifact retention. The strict
+source attempt [47152791447](https://github.com/AntonioVCruz/crm-application/actions/runs/47152791447)
+failed on the known advisory blocker. Strict remains the dispatch default.
+GF-05 remains excluded. Earlier preparation notes below are historical.
+
 Hosted update (2026-12-03): the workflow was installed on the user's fork and
 [run 47152791447](https://github.com/AntonioVCruz/crm-application/actions/runs/47152791447)
 failed during Composer dependency resolution under the strict advisory policy.
