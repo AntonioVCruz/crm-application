@@ -21,6 +21,9 @@ PROFILE = os.environ.get('E2E_FIXTURE_PROFILE', 'strict')
 if PROFILE not in {'strict', 'phase4-fixture', 'release-fixture'}:
     raise SystemExit('Unsupported fixture profile.')
 PATCH = REPO / 'tests/E2E/docker/fixture-compatibility.patch' if PROFILE == 'phase4-fixture' else None
+DEPENDENCY_PROFILE = os.environ.get('E2E_DEPENDENCY_PROFILE', 'source-lock') or 'source-lock'
+if DEPENDENCY_PROFILE not in {'source-lock', 'security-refresh'}:
+    raise SystemExit('Unsupported dependency profile.')
 SOURCES = {
     'upstream-master': ('f32a37e5e643243eba05c6831bbbdd5dd9124a51', 'master'),
     'release-7.0.4': ('a37584eabd25ab46fce869b7d2849f037b77a9ec', '7.0.4'),
@@ -84,6 +87,8 @@ def main():
             raise ValueError('The release already has compatible constraints; do not apply the development patch.')
         if PROFILE == 'release-fixture' and selection != 'release-7.0.4':
             raise ValueError('Release fixture is restricted to the pinned release source.')
+        if DEPENDENCY_PROFILE == 'security-refresh' and (selection != 'release-7.0.4' or PROFILE != 'release-fixture'):
+            raise ValueError('Dependency refresh requires the pinned release fixture.')
         with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as stream:
             stream.write(f'ORO_E2E_SOURCE_REVISION={sha}\nORO_E2E_SOURCE_LABEL={label}\n')
     elif mode == 'prepare':
@@ -105,7 +110,8 @@ def main():
                                      'cli_version': '3.0.0', 'fixture_profile': PROFILE,
                                      'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
                                      'advisory_exception': PROFILE != 'strict',
-                                     'application_source_sha': os.environ.get('ORO_E2E_SOURCE_REVISION')})
+                                     'application_source_sha': os.environ.get('ORO_E2E_SOURCE_REVISION'),
+                                     'dependency_profile': DEPENDENCY_PROFILE})
     elif mode == 'provenance':
         sha = command(['git', '-C', str(REPO), 'rev-parse', 'HEAD'])
         if sha != os.environ['E2E_COMMIT']:
@@ -122,8 +128,11 @@ def main():
         lock_data = json.loads(lock_path.read_text()) if lock_path.exists() else {}
         oro_packages = {p['name']: {'version': p['version'], 'source_reference': p.get('source', {}).get('reference')}
                         for p in lock_data.get('packages', []) if p['name'].startswith('oro/')}
+        symfony_packages = {p['name']: p['version'] for p in lock_data.get('packages', []) if p['name'].startswith('symfony/')}
         write('provenance.json', {'application_source_sha': application_sha, 'harness_sha': sha, 'file_sha256': hashes, 'dependency_lock_sha256': locks,
                                  'oro_packages': oro_packages,
+                                 'symfony_packages': symfony_packages, 'dependency_profile': DEPENDENCY_PROFILE,
+                                 'original_composer_lock_sha256': (STATE / 'locks/original-composer-lock.sha256').read_text().strip() if DEPENDENCY_PROFILE == 'security-refresh' else None,
                                  'fixture_profile': PROFILE,
                                  'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
                                  'advisory_exception': PROFILE != 'strict',

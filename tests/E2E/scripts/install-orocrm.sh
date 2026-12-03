@@ -20,6 +20,10 @@ if [[ -n ${ORO_E2E_SOURCE_REVISION:-} && ! $ORO_E2E_SOURCE_REVISION =~ ^[0-9a-f]
     exit 2
 fi
 sha=$(git -C "$repo" rev-parse --verify "${ORO_E2E_SOURCE_REVISION:-HEAD}^{commit}")
+if [[ -f "$state/source-sha.txt" && $(cat "$state/source-sha.txt") != "$sha" ]]; then
+    echo 'Use a separate private state directory for a different application source.' >&2
+    exit 2
+fi
 harness=$(cd "$e2e/docker" && sha256sum * | sha256sum | cut -c1-12)
 patch_hash=none
 if [[ -n ${ORO_E2E_SOURCE_PATCH:-} ]]; then
@@ -29,6 +33,9 @@ export ORO_E2E_IMAGE="orocrm-e2e-source:${sha:0:12}-$harness-$patch_hash"
 export ORO_E2E_PORT=${ORO_E2E_PORT:-8099}
 export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=${ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES:-0}
 ORO_E2E_IMAGE="${ORO_E2E_IMAGE}-twig${ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES}"
+export ORO_E2E_REFRESH_RELEASE_SYMFONY=${ORO_E2E_REFRESH_RELEASE_SYMFONY:-0}
+case "$ORO_E2E_REFRESH_RELEASE_SYMFONY" in 0|1) ;; *) echo 'Invalid dependency refresh flag.' >&2; exit 2;; esac
+ORO_E2E_IMAGE="${ORO_E2E_IMAGE}-symfony${ORO_E2E_REFRESH_RELEASE_SYMFONY}"
 export ORO_E2E_DB_IMAGE
 
 random_secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
@@ -103,12 +110,16 @@ build() {
     [[ ! -f "$state/locks/pnpm-lock.yaml" ]] || cp "$state/locks/pnpm-lock.yaml" "$context/application/"
     docker build --progress=plain --build-arg "SOURCE_SHA=$sha" -t "$ORO_E2E_IMAGE" \
         --build-arg "ALLOW_LOCAL_TWIG_ADVISORIES=$ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES" \
+        --build-arg "REFRESH_RELEASE_SYMFONY=$ORO_E2E_REFRESH_RELEASE_SYMFONY" \
         -f "$e2e/docker/Dockerfile" "$context" 2>&1 | tee "$state/builds/$stamp.log"
     local container
     container=$(docker create "$ORO_E2E_IMAGE")
     docker cp "$container:/var/www/oro/composer.lock" "$state/locks/composer.lock"
     docker cp "$container:/var/www/oro/pnpm-lock.yaml" "$state/locks/pnpm-lock.yaml"
     docker cp "$container:/var/www/oro/e2e-composer-audit.json" "$state/builds/$stamp-audit.json"
+    if [[ $ORO_E2E_REFRESH_RELEASE_SYMFONY == 1 ]]; then
+        docker cp "$container:/var/www/oro/e2e-composer-lock-before.sha256" "$state/locks/original-composer-lock.sha256"
+    fi
     docker rm "$container" > /dev/null
     docker image inspect "$ORO_E2E_IMAGE" --format '{{.Id}}' > "$state/application-image.txt"
     printf '%s\n' "$sha" > "$state/source-sha.txt"

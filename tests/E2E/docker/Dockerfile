@@ -7,7 +7,9 @@ COPY e2e/local-advisories.php tests/E2E/docker/local-advisories.php
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_NO_INTERACTION=1 COMPOSER_PROCESS_TIMEOUT=1200 ORO_ENV=prod ORO_DB_VERSION=18
 # An explicit local-only opt-in is required; audit reporting remains enabled.
 ARG ALLOW_LOCAL_TWIG_ADVISORIES=0
+ARG REFRESH_RELEASE_SYMFONY=0
 RUN if [ "$ALLOW_LOCAL_TWIG_ADVISORIES" = 1 ]; then php tests/E2E/docker/local-advisories.php; fi
+RUN if [ "$REFRESH_RELEASE_SYMFONY" = 1 ]; then sha256sum composer.lock | cut -d' ' -f1 > e2e-composer-lock-before.sha256 && composer update 'symfony/*' --with-all-dependencies --no-install --no-scripts --no-plugins --no-dev --no-progress; fi
 RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-progress
 RUN composer audit --no-dev --format=json > /var/www/oro/e2e-composer-audit.json; result=$?; test "$result" -le 3 && php tests/E2E/docker/local-advisories.php --verify-audit "$ALLOW_LOCAL_TWIG_ADVISORIES"
 RUN pnpm install --no-frozen-lockfile && pnpm run build
