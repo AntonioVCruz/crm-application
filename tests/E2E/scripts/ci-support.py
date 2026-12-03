@@ -192,8 +192,11 @@ def main():
             proc = subprocess.run(['docker', 'compose', '-p', 'orocrm-e2e-local', '-f', str(REPO / 'tests/E2E/docker/compose.yaml'),
                                    'logs', '--tail=100', 'app', 'consumer'], env=env, capture_output=True, text=True)
             (REPORT / 'containers.log').write_text(redact(proc.stdout + proc.stderr), encoding='utf-8')
+            application_log = subprocess.run(['docker', 'exec', 'orocrm-e2e-local-app-1', 'tail', '-n', '500',
+                                              '/var/www/oro/var/logs/prod.log'], capture_output=True, text=True)
+            (REPORT / 'application.log').write_text(redact(application_log.stdout + application_log.stderr), encoding='utf-8')
         # Only publish this allowlist, and sanitize all files before artifact upload.
-        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log', 'dependency-audit.json'}
+        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log', 'application.log', 'dependency-audit.json'}
         for path in REPORT.iterdir():
             if not path.is_file() or path.name not in allowed or path.is_symlink():
                 raise ValueError('Unexpected artifact; refuse upload.')
