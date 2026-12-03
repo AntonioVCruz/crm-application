@@ -149,6 +149,10 @@ def main():
             raise ValueError('CLI, exact JUnit scope or fixture cleanup check failed.')
     elif mode == 'collect':
         REPORT.mkdir(parents=True, exist_ok=True)
+        audits = sorted((STATE / 'builds').glob('*-audit.json'))
+        if audits:
+            audit = json.loads(audits[-1].read_text(encoding='utf-8-sig'))
+            write('dependency-audit.json', audit)
         result = REPORT / 'result.json'
         failed = not result.exists() or not json.loads(result.read_text()).get('passed')
         if failed and (STATE / 'runtime.env').exists():
@@ -164,7 +168,7 @@ def main():
                                    'logs', '--tail=100', 'app', 'consumer'], env=env, capture_output=True, text=True)
             (REPORT / 'containers.log').write_text(redact(proc.stdout + proc.stderr), encoding='utf-8')
         # Only publish this allowlist, and sanitize all files before artifact upload.
-        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log'}
+        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log', 'dependency-audit.json'}
         for path in REPORT.iterdir():
             if not path.is_file() or path.name not in allowed or path.is_symlink():
                 raise ValueError('Unexpected artifact; refuse upload.')
