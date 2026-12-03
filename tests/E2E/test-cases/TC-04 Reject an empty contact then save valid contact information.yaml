@@ -1,0 +1,15 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-open-contacts
+  click "Create Contact"
+  click "Save and Close"
+  check that page contains "At least one of the fields First name, Last name, Emails or Phones must be defined." and stop test if fails
+  check that page doesn't contain "Contact saved" and stop test if fails
+  orocrm-new-contact-data
+  orocrm-fill-contact
+  orocrm-save-contact
+  orocrm-reopen-contact
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-04]

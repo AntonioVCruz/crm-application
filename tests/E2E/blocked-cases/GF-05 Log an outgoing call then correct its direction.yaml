@@ -1,0 +1,21 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-create-call
+  orocrm-reopen-call
+  check that page contains "Outgoing" to the right of "Direction" and stop test if fails
+  check that page contains "+12025550123" to the right of "Phone number" and stop test if fails
+  click "Edit"
+  orocrm-reveal-call-fields
+  click "Outgoing" to the right of "Direction" using the mouse
+  type arrow up
+  type enter
+  type tab
+  check that page contains "Incoming" to the right of "Direction" using OCR and stop test if fails
+  click "Save and Close"
+  check that page contains "Call saved" and stop test if fails
+  orocrm-reopen-call
+  check that page contains "Incoming" to the right of "Direction" and stop test if fails
+  orocrm-delete-call
+  orocrm-log-out
+labels: [orocrm-blocked, gf-05]

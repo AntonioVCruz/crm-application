@@ -1,0 +1,9 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  generate from regex "E2EGroup[a-z]{20}" and save as "groupLabel"
+  orocrm-open-contact-groups
+  click "Create Contact Group"
+  enter stored value "groupLabel" into "Label"
+  click "Save and Close"
+  check that page contains stored value from "groupLabel" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

@@ -1,0 +1,5 @@
+# Names verified against the suite's exported settings; the retry key is spelled
+# this way by testRigor. Submit only these overrides and compare the saved
+# baseline after first use; exports also contain fields the run API rejects.
+maximumNumerOfRetries: 0
+useParallelCombinator: false

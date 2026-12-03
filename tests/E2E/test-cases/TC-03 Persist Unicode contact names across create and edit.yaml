@@ -1,0 +1,18 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-contact-data
+  save string with parameters "José-${contactFirstName}" as "contactFirstName"
+  orocrm-create-contact
+  orocrm-reopen-contact
+  save value stored value "contactFirstName" as "originalContactName"
+  generate from regex "E2E[a-z]{20}" and save as "contactFirstName"
+  save string with parameters "Zoë-${contactFirstName}" as "contactFirstName"
+  click "Edit"
+  enter stored value "contactFirstName" into "First name"
+  orocrm-save-contact
+  orocrm-reopen-contact
+  check that page doesn't contain stored value from "originalContactName" and stop test if fails
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-03]
