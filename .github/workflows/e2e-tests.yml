@@ -1,0 +1,127 @@
+name: Optional OroCRM browser E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Browser coverage to execute
+        type: choice
+        options: [smoke, full]
+        default: smoke
+      application_source:
+        description: Application revision to build with this harness
+        type: choice
+        options: [checkout, upstream-master, release-7.0.4]
+        default: checkout
+
+permissions:
+  contents: read
+
+# Every workflow using this suite must use the same group in this repository.
+# Local callers and other repositories need an operator-coordinated lease too.
+concurrency:
+  group: orocrm-testrigor-${{ vars.TESTRIGOR_SUITE_ID || 'unconfigured' }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - name: Check opt-in configuration without checking out code
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          E2E_ENABLED: ${{ vars.ORO_E2E_ENABLED }}
+          TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+          ORO_E2E_ADMIN_PASSWORD: ${{ secrets.ORO_E2E_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          enabled=false
+          reason='E2E is not enabled or required configuration is missing.'
+          if [[ "$EVENT_NAME" != workflow_dispatch || "$REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            reason='Only manual dispatch from the trusted default branch is supported.'
+          elif [[ "$E2E_ENABLED" == true && -n "$TESTRIGOR_API_KEY" && -n "$ORO_E2E_ADMIN_PASSWORD" && "$TESTRIGOR_SUITE_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            enabled=true
+            reason='Opt-in configuration is present; browser execution is enabled.'
+          fi
+          printf 'enabled=%s\n' "$enabled" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+      E2E_SCOPE: ${{ inputs.scope }}
+      E2E_FIXTURE_PROFILE: strict
+      E2E_APPLICATION_SOURCE: ${{ inputs.application_source }}
+      E2E_BRANCH: ${{ github.ref_name }}
+      E2E_COMMIT: ${{ github.sha }}
+      E2E_RUN_ID: ${{ github.run_id }}
+      E2E_RUN_ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - name: Check out the trusted source and harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set private runner paths
+        run: |
+          printf 'ORO_E2E_STATE_DIR=%s/orocrm-e2e-state\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'E2E_REPORT_DIR=%s/orocrm-e2e-report\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'TESTRIGOR_CLI_HOME=%s/orocrm-testrigor-cli\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Install Node for the pinned CLI
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+
+      - name: Resolve the application source independently of the harness
+        run: python3 tests/E2E/scripts/ci-support.py select-source
+
+      - name: Install the verified testRigor CLI
+        run: npm install --global @testrigor/testrigor-cli@3.0.0
+
+      - name: Prepare the isolated fixture and report directory
+        env:
+          ORO_E2E_ADMIN_PASSWORD: ${{ secrets.ORO_E2E_ADMIN_PASSWORD }}
+        run: python3 tests/E2E/scripts/ci-support.py prepare
+
+      - name: Build and install the selected application
+        timeout-minutes: 55
+        # Strict is the default; fixture exceptions require explicit approval.
+        run: bash tests/E2E/scripts/ci.sh build
+
+      - name: Execute browser coverage through the localhost tunnel
+        timeout-minutes: 40
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: bash tests/E2E/scripts/ci.sh run
+
+      - name: Collect sanitized failure logs and verify artifact contents
+        id: collect
+        if: always()
+        run: bash tests/E2E/scripts/ci.sh collect
+
+      - name: Upload the report and sanitized diagnostics
+        if: always() && steps.collect.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orocrm-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/orocrm-e2e-report/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Stop only the isolated fixture
+        if: always()
+        run: bash tests/E2E/scripts/ci.sh stop

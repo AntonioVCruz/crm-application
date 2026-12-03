@@ -1,0 +1,9 @@
+steps: |
+  enter stored value "orocrmUsername" into "Username"
+  enter stored value "orocrmPassword" into "Password"
+  // API-backed UI actions need the browser authentication cookie in this fixture.
+  click checkbox "Remember me on this computer"
+  check that checkbox "Remember me on this computer" is checked and stop test if fails
+  click "Log in"
+  check that page contains "Customers"
+labels: [orocrm-smoke, orocrm-phase4, orocrm-guide, orocrm-all]

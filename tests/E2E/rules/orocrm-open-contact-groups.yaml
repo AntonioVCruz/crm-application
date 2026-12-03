@@ -1,0 +1,6 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  click "System" roughly below "Marketing"
+  click link exactly "Contact Groups"
+  check that button "Create Contact Group" is enabled and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

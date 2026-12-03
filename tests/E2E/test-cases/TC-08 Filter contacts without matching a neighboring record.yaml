@@ -1,0 +1,36 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-contact-data
+  orocrm-create-contact
+  save value stored value "contactFirstName" as "firstContactName"
+  save value stored value "contactEmail" as "firstContactEmail"
+  orocrm-new-contact-data
+  orocrm-create-contact
+  orocrm-open-contacts
+  check that page contains stored value from "firstContactName" and stop test if fails
+  check that page contains stored value from "contactFirstName" and stop test if fails
+  // Shipped filter captions; the first primary run verifies the rendered control matching.
+  if page doesn't contain "First name: All" then
+    click "Filter Toggle"
+  end
+  click "the First name filter button showing All above the contacts table" using AI
+  check that button "Update" is visible and stop test if fails
+  enter stored value "firstContactName" into "the text box in the First name filter popup below the condition selector and beside Update" using AI
+  click "Update"
+  check that page contains stored value from "firstContactEmail" and stop test if fails
+  check that page doesn't contain stored value from "contactEmail" and stop test if fails
+  reload
+  check that page contains stored value from "firstContactEmail" and stop test if fails
+  check that page doesn't contain stored value from "contactEmail" and stop test if fails
+  click "Reset this filter"
+  check that page contains stored value from "firstContactName" and stop test if fails
+  check that page contains stored value from "contactFirstName" and stop test if fails
+  orocrm-reopen-contact
+  orocrm-delete-contact
+  save value stored value "firstContactName" as "contactFirstName"
+  save value stored value "firstContactEmail" as "contactEmail"
+  orocrm-reopen-contact
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-08]
