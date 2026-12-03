@@ -18,9 +18,13 @@ STATE = Path(os.environ['ORO_E2E_STATE_DIR']).resolve()
 REPORT = Path(os.environ['E2E_REPORT_DIR']).resolve()
 DATABASE = 'postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42'
 PROFILE = os.environ.get('E2E_FIXTURE_PROFILE', 'strict')
-if PROFILE not in {'strict', 'phase4-fixture'}:
+if PROFILE not in {'strict', 'phase4-fixture', 'release-fixture'}:
     raise SystemExit('Unsupported fixture profile.')
 PATCH = REPO / 'tests/E2E/docker/fixture-compatibility.patch' if PROFILE == 'phase4-fixture' else None
+SOURCES = {
+    'upstream-master': ('f32a37e5e643243eba05c6831bbbdd5dd9124a51', 'master'),
+    'release-7.0.4': ('a37584eabd25ab46fce869b7d2849f037b77a9ec', '7.0.4'),
+}
 
 
 def inside(path, parent):
@@ -65,7 +69,24 @@ def fixture():
 
 def main():
     mode = sys.argv[1]
-    if mode == 'prepare':
+    if mode == 'select-source':
+        selection = os.environ.get('E2E_APPLICATION_SOURCE', 'checkout') or 'checkout'
+        if selection == 'checkout':
+            sha, label = command(['git', '-C', str(REPO), 'rev-parse', 'HEAD']), os.environ['E2E_BRANCH']
+        elif selection in SOURCES:
+            sha, label = SOURCES[selection]
+            command(['git', '-C', str(REPO), 'fetch', '--no-tags', 'https://github.com/oroinc/crm-application.git', sha])
+            if command(['git', '-C', str(REPO), 'rev-parse', '--verify', sha+'^{commit}']) != sha:
+                raise ValueError('Fetched source does not match the pinned revision.')
+        else:
+            raise ValueError('Unsupported application source.')
+        if PROFILE == 'phase4-fixture' and selection == 'release-7.0.4':
+            raise ValueError('The release already has compatible constraints; do not apply the development patch.')
+        if PROFILE == 'release-fixture' and selection != 'release-7.0.4':
+            raise ValueError('Release fixture is restricted to the pinned release source.')
+        with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as stream:
+            stream.write(f'ORO_E2E_SOURCE_REVISION={sha}\nORO_E2E_SOURCE_LABEL={label}\n')
+    elif mode == 'prepare':
         password = os.environ['ORO_E2E_ADMIN_PASSWORD']
         # The installer sources this file as Bash and Docker consumes it as dotenv.
         if not re.fullmatch(r'[A-Za-z0-9_-]{20,128}', password):
@@ -83,20 +104,24 @@ def main():
         write('configuration.json', {'scope': os.environ.get('E2E_SCOPE', 'smoke'), 'database_image': DATABASE,
                                      'cli_version': '3.0.0', 'fixture_profile': PROFILE,
                                      'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
-                                     'advisory_exception': PROFILE == 'phase4-fixture'})
+                                     'advisory_exception': PROFILE != 'strict',
+                                     'application_source_sha': os.environ.get('ORO_E2E_SOURCE_REVISION')})
     elif mode == 'provenance':
         sha = command(['git', '-C', str(REPO), 'rev-parse', 'HEAD'])
         if sha != os.environ['E2E_COMMIT']:
             raise ValueError('Checked-out source differs from the recorded CI commit.')
+        application_sha = (STATE / 'source-sha.txt').read_text().strip()
+        if application_sha != os.environ.get('ORO_E2E_SOURCE_REVISION', sha):
+            raise ValueError('Built application differs from the selected source.')
         hashes = {str(p.relative_to(REPO)): hashlib.sha256(p.read_bytes()).hexdigest()
                   for p in sorted((REPO / 'tests/E2E').rglob('*')) if p.is_file()}
         hashes['.github/workflows/e2e-tests.yml'] = hashlib.sha256((REPO / '.github/workflows/e2e-tests.yml').read_bytes()).hexdigest()
         before = fixture()
         locks = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((STATE / 'locks').glob('*')) if p.is_file()}
-        write('provenance.json', {'application_source_sha': sha, 'harness_sha': sha, 'file_sha256': hashes, 'dependency_lock_sha256': locks,
+        write('provenance.json', {'application_source_sha': application_sha, 'harness_sha': sha, 'file_sha256': hashes, 'dependency_lock_sha256': locks,
                                  'fixture_profile': PROFILE,
                                  'source_patch_sha256': hashlib.sha256(PATCH.read_bytes()).hexdigest() if PATCH else None,
-                                 'advisory_exception': PROFILE == 'phase4-fixture',
+                                 'advisory_exception': PROFILE != 'strict',
                                  'application_image': (STATE / 'application-image.txt').read_text().strip(),
                                  'database_image': (STATE / 'database-image.txt').read_text().strip(),
                                  'run_id': os.environ.get('E2E_RUN_ID'), 'run_attempt': os.environ.get('E2E_RUN_ATTEMPT'),

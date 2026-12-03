@@ -19,6 +19,10 @@ case "${1:-}" in
                 export ORO_E2E_SOURCE_PATCH="$repo/tests/E2E/docker/fixture-compatibility.patch"
                 export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=1
                 ;;
+            release-fixture)
+                unset ORO_E2E_SOURCE_PATCH
+                export ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=1
+                ;;
             *) echo 'Unsupported fixture profile.' >&2; exit 2 ;;
         esac
         bash "$installer" up
@@ -60,7 +64,7 @@ case "${1:-}" in
             --test-cases-path "$cases" --rules-path "$repo/tests/E2E/rules/*.yaml" \
             --variables-path "$repo/tests/E2E/variables.json" \
             --settings-path "$repo/tests/E2E/settings.yaml" --labels "$label" \
-            --branch "$E2E_BRANCH" --commit "$E2E_COMMIT" \
+            --branch "${ORO_E2E_SOURCE_LABEL:-$E2E_BRANCH}" --commit "${ORO_E2E_SOURCE_REVISION:-$E2E_COMMIT}" \
             --junit-report-save-path "$E2E_REPORT_DIR/junit.xml" \
             2>&1 | python3 "$support" redact | tee "$E2E_REPORT_DIR/cli.log"
         pipeline=("${PIPESTATUS[@]}")

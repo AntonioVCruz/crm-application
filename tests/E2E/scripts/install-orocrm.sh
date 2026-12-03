@@ -15,7 +15,11 @@ if command -v cygpath > /dev/null 2>&1; then
     ORO_E2E_ENV_FILE=$(cygpath -m "$ORO_E2E_ENV_FILE")
 fi
 action=${1:-up}
-sha=$(git -C "$repo" rev-parse HEAD)
+if [[ -n ${ORO_E2E_SOURCE_REVISION:-} && ! $ORO_E2E_SOURCE_REVISION =~ ^[0-9a-f]{40}$ ]]; then
+    echo 'Application source must be a full commit SHA.' >&2
+    exit 2
+fi
+sha=$(git -C "$repo" rev-parse --verify "${ORO_E2E_SOURCE_REVISION:-HEAD}^{commit}")
 harness=$(cd "$e2e/docker" && sha256sum * | sha256sum | cut -c1-12)
 patch_hash=none
 if [[ -n ${ORO_E2E_SOURCE_PATCH:-} ]]; then

@@ -11,8 +11,13 @@ on:
       fixture_profile:
         description: Strict source, or explicitly approved isolated Phase 4 fixture
         type: choice
-        options: [strict, phase4-fixture]
+        options: [strict, phase4-fixture, release-fixture]
         default: strict
+      application_source:
+        description: Application revision to build with this harness
+        type: choice
+        options: [checkout, upstream-master, release-7.0.4]
+        default: checkout
 
 permissions:
   contents: read
@@ -63,6 +68,7 @@ jobs:
       TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
       E2E_SCOPE: ${{ inputs.scope }}
       E2E_FIXTURE_PROFILE: ${{ inputs.fixture_profile }}
+      E2E_APPLICATION_SOURCE: ${{ inputs.application_source }}
       E2E_BRANCH: ${{ github.ref_name }}
       E2E_COMMIT: ${{ github.sha }}
       E2E_RUN_ID: ${{ github.run_id }}
@@ -85,6 +91,9 @@ jobs:
           node-version: 24.22.1
           package-manager-cache: false
 
+      - name: Resolve the application source independently of the harness
+        run: python3 tests/E2E/scripts/ci-support.py select-source
+
       - name: Install the verified testRigor CLI
         run: npm install --global @testrigor/testrigor-cli@3.0.0
 
@@ -93,9 +102,9 @@ jobs:
           ORO_E2E_ADMIN_PASSWORD: ${{ secrets.ORO_E2E_ADMIN_PASSWORD }}
         run: python3 tests/E2E/scripts/ci-support.py prepare
 
-      - name: Build and install the checked-out application
+      - name: Build and install the selected application
         timeout-minutes: 55
-        # No advisory bypass or private compatibility patch is injected here.
+        # Strict is the default; fixture exceptions require explicit approval.
         run: bash tests/E2E/scripts/ci.sh build
 
       - name: Execute browser coverage through the localhost tunnel
