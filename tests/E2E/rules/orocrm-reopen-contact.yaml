@@ -1,0 +1,8 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  orocrm-open-contacts
+  click stored value "contactFirstName"
+  check that page contains "Contact Information" and stop test if fails
+  check that page contains stored value from "contactFirstName" and stop test if fails
+  check that page contains stored value from "contactEmail" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

@@ -1,0 +1,7 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  orocrm-open-contacts
+  click "Create Contact"
+  orocrm-fill-contact
+  orocrm-save-contact
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

@@ -1,0 +1,6 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  generate from regex "E2E[a-z]{20}" and save as "contactFirstName"
+  save value "Fixture" as "contactLastName"
+  save string with parameters "${contactFirstName}@example.test" as "contactEmail"
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

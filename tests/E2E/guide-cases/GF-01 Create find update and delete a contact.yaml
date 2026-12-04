@@ -1,0 +1,14 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-contact-data
+  orocrm-create-contact
+  orocrm-reopen-contact
+  click "Edit"
+  enter "Guide specialist" into "Job Title"
+  orocrm-save-contact
+  orocrm-reopen-contact
+  check that page contains "Guide specialist" to the right of "Job Title" and stop test if fails
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-guide, orocrm-all, gf-01]

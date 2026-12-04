@@ -1,0 +1,6 @@
+steps: |
+  click stored value "orocrmUserMenuName"
+  click "Logout"
+  check that page contains "Forgot your password?"
+  check that page contains "Username"
+labels: [orocrm-smoke, orocrm-phase4, orocrm-guide, orocrm-all]

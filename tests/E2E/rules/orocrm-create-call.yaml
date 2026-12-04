@@ -1,0 +1,21 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  generate from regex "E2ECall[a-z]{20}" and save as "callSubject"
+  orocrm-open-calls
+  click "Log call"
+  enter stored value "callSubject" into "Subject"
+  orocrm-reveal-call-fields
+  click "Choose or enter a phone number ..."
+  type "+12025550123"
+  type enter
+  type tab
+  check that page contains "+12025550123" to the right of "Phone Number" and stop test if fails
+  // Oro initializes the new call as Outgoing; validate that visible default.
+  check that page contains "Outgoing" to the right of "Direction" using OCR and stop test if fails
+  enter "60s" into "Duration"
+  // Call date & time is initialized by Oro; confirm this in the first browser probe.
+  click "Save and Close"
+  check that page contains "Call saved" and stop test if fails
+  check that page contains stored value from "callSubject" and stop test if fails
+  check that page contains "Call Information" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

@@ -1,0 +1,6 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  scroll down on "Subject" using the mouse
+  scroll down on "Phone Number" using the mouse
+  check that page contains "Direction" using OCR and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

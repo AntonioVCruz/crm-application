@@ -1,0 +1,19 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-create-contact-group
+  orocrm-new-contact-data
+  orocrm-open-contacts
+  click "Create Contact"
+  orocrm-fill-contact
+  click exactly "Groups"
+  check that page contains stored value from "groupLabel" and stop test if fails
+  click checkbox stored value "groupLabel"
+  check that checkbox stored value "groupLabel" is checked and stop test if fails
+  orocrm-save-contact
+  orocrm-reopen-contact
+  check that page contains stored value from "groupLabel" to the right of "Groups" and stop test if fails
+  orocrm-delete-contact
+  orocrm-delete-contact-group
+  orocrm-log-out
+labels: [orocrm-guide, orocrm-all, gf-03]
