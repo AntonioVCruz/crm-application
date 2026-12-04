@@ -192,9 +192,6 @@ def main():
         if audits:
             audit = json.loads(audits[-1].read_text(encoding='utf-8-sig'))
             write('dependency-audit.json', audit)
-        proxy_log = STATE / 'proxy.log'
-        if proxy_log.exists():
-            (REPORT / 'proxy.log').write_text(redact(proxy_log.read_text(encoding='utf-8')), encoding='utf-8')
         result = REPORT / 'result.json'
         failed = not result.exists() or not json.loads(result.read_text()).get('passed')
         if failed and (STATE / 'runtime.env').exists():
@@ -213,7 +210,7 @@ def main():
                                               '/var/www/oro/var/logs/prod.log'], capture_output=True, text=True)
             (REPORT / 'application.log').write_text(redact(application_log.stdout + application_log.stderr), encoding='utf-8')
         # Only publish this allowlist, and sanitize all files before artifact upload.
-        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log', 'application.log', 'dependency-audit.json', 'proxy.log'}
+        allowed = {'configuration.json', 'provenance.json', 'https-probe.json', 'result.json', 'junit.xml', 'cli.log', 'containers.log', 'application.log', 'dependency-audit.json'}
         for path in REPORT.iterdir():
             if not path.is_file() or path.name not in allowed or path.is_symlink():
                 raise ValueError('Unexpected artifact; refuse upload.')

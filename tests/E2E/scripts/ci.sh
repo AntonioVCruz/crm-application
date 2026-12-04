@@ -38,7 +38,6 @@ case "${1:-}" in
         : "${TESTRIGOR_SUITE_ID:?Set TESTRIGOR_SUITE_ID}"
         case "${E2E_SCOPE:-smoke}" in
             smoke) cases="$repo/tests/E2E/test-cases/*.yaml"; label=orocrm-smoke; expected=1 ;;
-            tc10) cases="$repo/tests/E2E/test-cases/*.yaml"; label=tc-10; expected=1 ;;
             full) cases="$repo/tests/E2E/{test-cases,guide-cases}/*.yaml"; label=orocrm-all; expected=14 ;;
             *) echo 'Unsupported coverage scope.' >&2; exit 2 ;;
         esac
@@ -56,7 +55,7 @@ case "${1:-}" in
         python3 "$script_dir/local-https.py" \
             --cert "$ORO_E2E_STATE_DIR/tls/localhost-cert.pem" \
             --key "$ORO_E2E_STATE_DIR/tls/localhost-key.pem" \
-            --port 18449 --upstream-port 8099 --audit-api > "$ORO_E2E_STATE_DIR/proxy.log" 2>&1 &
+            --port 18449 --upstream-port 8099 > "$ORO_E2E_STATE_DIR/proxy.log" 2>&1 &
         proxy_pid=$!
         trap 'kill "$proxy_pid" 2>/dev/null || true; wait "$proxy_pid" 2>/dev/null || true' EXIT
         export NODE_EXTRA_CA_CERTS="$ORO_E2E_STATE_DIR/tls/localhost-cert.pem"

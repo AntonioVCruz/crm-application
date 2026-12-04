@@ -1,127 +1,124 @@
-# OroCRM browser E2E environment
+# Optional browser E2E coverage
 
-The optional manual GitHub Actions workflow and its configuration, local
-validation and source-build profiles are documented in
-[Phase 5](PHASE5.md). Hosted smoke passed on the explicitly approved patched
-fixture; strict-source dependency resolution remains blocked.
+These tests exercise the assembled OroCRM deployment through testRigor: login,
+contact validation and persistence, account relationships, filtering, task
+workflow and call duration. Ten primary cases and four teaching flows use
+shared rules and synthetic records. See [coverage](PHASE4.md) for the outcome
+mapping and native Behat overlap. A passing save notification alone is not
+enough: write cases leave the record, reopen it and check saved values.
 
-The initial browser smoke covers authentication, the empty Contacts list and
-logout. Five consecutive clean cloud runs were verified against the pinned
-local fixture; exact image, certificate and harness hashes are recorded in the
-private project evidence. Phase 4 browser development and its current limits
-are recorded in the linked coverage design.
+## Local environment
 
-Phase 4 adds [ten primary cases and four active guide flows](PHASE4.md), with
-separate labels and documented native-test overlap. Future reliability work
-targets **three consecutive clean full-scope runs**, per the user's 2026-12-02
-decision. This does not alter the historical five-run Phase 3 evidence.
-
-Run the Bash installer on Linux, Git Bash, or WSL with Docker Compose and curl available. WSL requires Docker Desktop integration to be enabled; this workstation uses Git Bash:
+The installer builds a Git archive of the application source using digest-pinned
+Oro images, starts a private PostgreSQL database and installs one synthetic
+administrator without demo data. Outbound email is disabled. This fixture uses
+PHP's development server; external integrations and production web-server
+behavior are outside this coverage.
 
 ```bash
 export ORO_E2E_STATE_DIR=/absolute/private/path/outside/the/checkout
 bash tests/E2E/scripts/install-orocrm.sh up
 ```
 
-The installer builds the current Git revision using Oro's pinned public PHP 8.5 / Node 24 builder and init images. It copies the local environment harness separately so uncommitted application changes are excluded. Resolved Composer and pnpm locks are retained in the private state directory and reused. Builds retain timestamped contexts and logs. The application image records the source revision; image IDs and the database digest are saved privately.
+Use `status`, `logs`, `restart` or `stop` for the same isolated Compose project.
+The installer preserves data on repeat execution. The explicit
+`reset --confirm-local-reset` command deletes only that project's volumes;
+it must not be used to hide failed test cleanup. Keep secrets, TLS keys,
+dependency locks and build logs outside the checkout.
 
-For an independently reviewed application fix, set `ORO_E2E_SOURCE_PATCH` to a private patch file. The installer checks and applies it only to its archived source copy, retains the patch, and includes its hash in the image tag. Report this source as patched; it is not verification of the unmodified revision.
+For browser execution, create a short-lived localhost certificate with DNS SAN
+`localhost`, then start `scripts/local-https.py` with `--cert`, `--key`,
+`--port 18449 --upstream-port 8099`. Trust that certificate explicitly through
+`NODE_EXTRA_CA_CERTS`; do not disable TLS verification. The verified route is
+HTTPS localhost through the CLI tunnel, forwarding to HTTP on port 8099.
 
-Composer policy blocks the initial 7.1 source resolution on eight Twig advisories. An explicit `ORO_E2E_ALLOW_LOCAL_TWIG_ADVISORIES=1` permits only those advisory IDs during this local build and keeps them in the retained JSON audit. Leave it unset unless this exception has been accepted for the isolated test environment. This does not resolve the vulnerabilities or establish production suitability.
+## Test execution
 
-The dedicated Compose project is `orocrm-e2e-local`, with HTTP bound to `127.0.0.1:8099`. PostgreSQL has no published host port. No existing project services are reused. This local PHP development server is for isolated testing; deployment and production use require Oro's normal web server configuration.
-
-Credentials are generated once in the private `secrets.env` and passed through a private runtime environment file. Never commit either file, print them in logs, or pass secrets as process arguments. Repeated installation preserves credentials and database records. An initialized database skips `oro:install`; restart preserves the named data volumes. SMTP is disabled, and websocket, external integration and scheduled-job behavior is outside this environment's initial scope.
-
-Use `validate` to check the Compose configuration without starting services. Use `status`, `logs`, `restart`, or `stop` for lifecycle operations. `reset --confirm-local-reset` removes only this Compose project's containers and named volumes, then reinstalls. It clears application records, uploads, cache, sessions and application logs. It preserves private credentials, resolved dependency locks, build evidence and Docker images. Reset never changes another Compose project.
-
-HTTP readiness is an infrastructure check. Rendering, authentication and cloud connectivity need separate verification. Source/environment revisions and actual validation evidence are recorded in the private project artifacts.
-
-## Browser smoke
-
-TC-01 signs in, navigates to Customers > Contacts, checks the destination's
-"There are no contacts" state and enabled Create Contact button, then signs out
-and checks the login form. It assumes a fresh fixture with no contacts. It does
-not create business data; contact lifecycle coverage belongs in a separate case.
-
-Supply the suite token only through `TESTRIGOR_API_KEY`. Configure
-`orocrmPassword` as protected/hidden Test Data in the dedicated suite; enter it
-only into the password-masked input. The committed variables contain only the
-synthetic username and display name. Public suites expose test results: use
-only synthetic fixture data, and review exports before archiving them. An
-authorized owner export can contain a protected value in readable form.
-
-The verified cloud route is HTTPS through a loopback proxy, forwarding to the
-same HTTP fixture. Direct HTTP through the tunnel returned 502 during setup.
-This follows the transport pattern in the
-[Medusa E2E reference](https://github.com/AntonioVCruz/medusa/pull/1).
-
-Generate a short-lived certificate outside the checkout with a localhost DNS
-SAN, keep its private key outside served content, then start:
-
-```bash
-python tests/E2E/scripts/local-https.py \
-  --cert "$ORO_E2E_STATE_DIR/tls/localhost-cert.pem" \
-  --key "$ORO_E2E_STATE_DIR/tls/localhost-key.pem" \
-  --port 18449 --upstream-port 8099
-```
-
-The proxy binds only to `127.0.0.1`. Verify the exact
-`https://localhost:18449/user/login` URL and assets using that certificate as an
-explicit trust anchor. For Node helpers, set `NODE_EXTRA_CA_CERTS` to the
-certificate path. Do not disable TLS validation globally. The recorded browser
-proof covers the designated Chrome desktop suite, not every browser/device.
-Certificate replacement changes the verified environment.
-
-Validate the local cases with all shared rules before running:
+Install `@testrigor/testrigor-cli@3.0.0`. Use `TESTRIGOR_API_KEY` for the suite
+credential and `TESTRIGOR_SUITE_ID` for its ID. The suite's protected
+`orocrmPassword` must match the fixture administrator password. Never put the
+password in `variables.json`, shell arguments or ordinary test data. Serialize
+every caller using that suite, including local and other-repository callers.
 
 ```bash
 testrigor test-suite validate-syntax "$TESTRIGOR_SUITE_ID" \
-  --test-cases-path 'tests/E2E/test-cases/*.yaml' \
+  --test-cases-path 'tests/E2E/{test-cases,guide-cases}/*.yaml' \
   --rules-path 'tests/E2E/rules/*.yaml' --explicit-mutations
 
 testrigor test-suite run "$TESTRIGOR_SUITE_ID" \
   --localhost --url 'https://localhost:18449/user/login' \
-  --test-cases-path 'tests/E2E/test-cases/*.yaml' \
+  --test-cases-path 'tests/E2E/{test-cases,guide-cases}/*.yaml' \
   --rules-path 'tests/E2E/rules/*.yaml' \
   --variables-path tests/E2E/variables.json \
-  --settings-path tests/E2E/settings.yaml --labels orocrm-smoke \
-  --junit-report-save-path "$PRIVATE_RUN_DIRECTORY/junit.xml"
+  --settings-path tests/E2E/settings.yaml --labels orocrm-all \
+  --junit-report-save-path /private/existing/report-directory/junit.xml
 ```
 
-The validation flag selects only the supplied rules; the run omits it and does
-not replace saved suite cases/rules. Create a unique private report directory
-first, keep execution synchronous, and serialize callers on the same suite.
-The exported settings contain read-only fields, so submit only the versioned
-overrides and compare saved settings after first use. The retry key's spelling
-matches the backend. The verified run configuration disables case retries and
-parallel execution; stored settings remained unchanged in the observed run.
+Validation's flag selects local rules for parsing. Ordinary execution omits
+`--explicit-mutations` and does not replace saved-suite content. The settings
+file disables retries and parallel execution. Check CLI exit status, exact
+JUnit case count, failures/skips and final record counts. A syntax check or HTTP
+probe is not a browser pass. A failed write may leave an owned record: preserve
+its identity and clean only that record through the UI before further local
+write runs. Never reset the database to manufacture a clean result.
 
-Any change to a case, rule, variable, setting, app revision or environment, or
-any failure, restarts the three-clean-run count for future verification scopes.
-Local HTTP probes and syntax
-validation do not count as browser passes.
+## Manual GitHub Actions workflow
 
-## Phase 4 selection
+The workflow is opt-in, advisory and restricted to manual dispatch from the
+trusted default branch. It does not run on PRs or schedules. Configure:
 
-Primary cases live in `test-cases/` with label `orocrm-phase4`. The four
-additional teaching flows live in `guide-cases/` with label `orocrm-guide`.
-They are independent and intentionally overlap some native Behat coverage.
-Their current evidence status is recorded in [the design](PHASE4.md).
+| Setting | Kind | Purpose |
+| --- | --- | --- |
+| `ORO_E2E_ENABLED=true` | Variable | Explicitly enable execution |
+| `TESTRIGOR_SUITE_ID` | Variable | Dedicated Chrome desktop suite |
+| `TESTRIGOR_CI_TOKEN` | Secret | Credential authorized for that suite |
+| `ORO_E2E_ADMIN_PASSWORD` | Secret | Match protected `orocrmPassword`; 20-128 URL-safe letters, digits, underscores or hyphens |
 
-To select all 14 active cases after validation and within an approved execution scope, use
-the same run options above with:
+Missing configuration skips the browser job cleanly. The gate checks out no
+repository code. Actions are pinned by SHA, the CLI is pinned, and workflow
+permissions are read-only. Checkout does not persist credentials. Concurrency
+is suite-specific within this repository; an idle check detects existing runs
+but cannot replace coordination with local callers or other repositories.
 
-```bash
---test-cases-path 'tests/E2E/{test-cases,guide-cases}/*.yaml' \
---labels orocrm-all
-```
+Dispatch `smoke` for TC-01 or `full` for all 14 cases. The application source can
+be the checkout or one of the explicitly pinned upstream/release revisions.
+Provenance records application and harness SHAs separately; update pins when
+selecting a newer revision. The 100-minute job ceiling includes a 55-minute
+build and a 40-minute browser step. Uploads retain JUnit, sanitized diagnostics,
+audit, image identities, lock hashes and cleanup results for seven days.
+Interruption can prevent upload; inspect the cloud run before another dispatch.
 
-For guide-only runs, use `tests/E2E/guide-cases/*.yaml` and `orocrm-guide`.
-For primary-only runs, use `tests/E2E/test-cases/*.yaml` and `orocrm-phase4`.
-All modes supply `tests/E2E/rules/*.yaml`, the same non-secret variables and
-settings, and a unique private report path. Individual labels `tc-01` through
-`tc-10` and `gf-01` through `gf-04` support debugging. GF-05 is a blocked
-regression under `blocked-cases/`; the active globs exclude it. An individual pass cannot
-complete a group's streak. Three unchanged combined runs, each containing all
-14 cases with no failures or skips, can establish both groups' streaks together.
+Strict dependency policy is the default. The baseline development source is
+blocked by dependency constraints and Twig advisories. An optional fixture-only
+companion commit enables the previously tested development compatibility patch
+and an eight-ID advisory allowlist, retaining audit findings. That is a bounded
+test exception, not a vulnerability fix or production deployment recommendation.
+The release fixture uses no development compatibility patch. Unexpected
+advisories still fail. Do not enable either exception without explicit approval.
+
+Development source does not commit resolved dependency locks; release 7.0.4 does.
+By default the installer preserves source locks. Each build retains private
+locks and reports their hashes; fresh resolution may drift. Digest-pinned
+toolchains alone do not freeze the application dependency graph. An explicit
+release-only `security-refresh` option updates compatible Symfony dependencies
+within declared constraints; it records original/new lock hashes and resolved
+versions. It does not broaden the advisory allowlist or apply the development
+compatibility patch. That result is a release-based deployment with updated
+dependencies, not the original release dependency graph.
+
+The fork operator owns the demonstration suite, credentials and failure triage.
+An upstream suite, service plan, token holder, budget and rotation/removal
+responsibility require maintainer agreement. Rotate token and matching password
+secrets only while the suite is idle. To remove CI, disable `ORO_E2E_ENABLED`,
+wait for active work to finish, revoke the token and remove the workflow/config.
+
+## Service visibility and acceptance
+
+This is an optional external browser service dependency. The demonstration uses
+a public suite and fictitious data. Current public-plan terms describe public,
+searchable test content, an Unlicense grant and possible publication of execution
+videos. Maintainers must review the service terms and choose an appropriate
+account/plan before adopting the integration. No cost, entitlement or upstream
+acceptance guarantee is made. See [terms](https://testrigor.com/terms-of-use/),
+[public-plan details](https://testrigor.com/sign-up?planid=free_public1) and
+[parallelization limits](https://support.testrigor.com/support/solutions/articles/154000231507-how-to-execute-test-cases-in-parallel-in-testrigor-).
