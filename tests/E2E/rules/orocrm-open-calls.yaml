@@ -1,0 +1,6 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  click "Activities" below "Sales"
+  click link exactly "Calls"
+  check that page contains "Log call" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

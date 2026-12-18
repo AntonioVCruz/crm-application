@@ -1,0 +1,25 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-create-task
+  check that page contains stored value from "taskSubject" and stop test if fails
+  check that page contains "Open" to the right of "Task Flow" and stop test if fails
+  check that button "Start progress" is enabled and stop test if fails
+  click "Start progress"
+  reload
+  check that page contains stored value from "taskSubject" and stop test if fails
+  check that page contains "In progress" to the right of "Task Flow" and stop test if fails
+  check that button "Stop progress" is enabled and stop test if fails
+  click "Close"
+  reload
+  check that page contains stored value from "taskSubject" and stop test if fails
+  check that page contains "Closed" to the right of "Task Flow" and stop test if fails
+  check that button "Reopen" is enabled and stop test if fails
+  click "Reopen"
+  orocrm-reopen-task
+  check that page contains stored value from "taskSubject" and stop test if fails
+  check that page contains "Open" to the right of "Task Flow" and stop test if fails
+  check that button "Start progress" is enabled and stop test if fails
+  orocrm-delete-task
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-09]

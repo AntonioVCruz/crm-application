@@ -1,0 +1,11 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  enter stored value "contactFirstName" into "First name"
+  enter stored value "contactLastName" into "Last name"
+  scroll down on input "Last Name" using the mouse
+  scroll down on input "Last Name" using the mouse
+  scroll down on input "Last Name" using the mouse
+  check that page contains "Emails" using OCR and stop test if fails
+  // Collection input has no individual visible label; verify persisted value after saving and reopening.
+  enter stored value "contactEmail" into "the text input immediately to the right of the Emails label in the contact form" using AI
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

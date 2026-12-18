@@ -1,0 +1,10 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  generate from regex "E2ETask[a-z]{20}" and save as "taskSubject"
+  orocrm-open-tasks
+  click "Create Task"
+  enter stored value "taskSubject" into "Subject"
+  click "Save and Close"
+  check that page contains stored value from "taskSubject" and stop test if fails
+  check that page contains "General Information" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

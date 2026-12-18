@@ -1,0 +1,28 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-account-data
+  orocrm-create-account
+  orocrm-new-contact-data
+  orocrm-open-contacts
+  click "Create Contact"
+  orocrm-fill-contact
+  // Contact edit contains the account-association grid; select only this test's account.
+  click exactly "Accounts"
+  check that page contains stored value from "accountName" and stop test if fails
+  click checkbox to the left of stored value "accountName"
+  check that checkbox to the left of stored value "accountName" is checked and stop test if fails
+  orocrm-save-contact
+  orocrm-reopen-contact
+  check that page contains stored value from "accountName" and stop test if fails
+  orocrm-reopen-account
+  check that page contains stored value from "contactFirstName" and stop test if fails
+  check that page contains stored value from "contactEmail" and stop test if fails
+  // Delete the dependent contact before the account; never rely on account cascading.
+  orocrm-reopen-contact
+  orocrm-delete-contact
+  orocrm-reopen-account
+  check that page doesn't contain stored value from "contactEmail" and stop test if fails
+  orocrm-delete-account
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-07]

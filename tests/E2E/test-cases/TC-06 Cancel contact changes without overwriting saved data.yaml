@@ -1,0 +1,14 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-contact-data
+  orocrm-create-contact
+  generate from regex "E2EDiscarded[a-z]{20}" and save as "discardedContactName"
+  click "Edit"
+  enter stored value "discardedContactName" into "First name"
+  click "Cancel"
+  orocrm-reopen-contact
+  check that page doesn't contain stored value from "discardedContactName" and stop test if fails
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-06]

@@ -1,0 +1,9 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  orocrm-open-accounts
+  click "Create Account"
+  enter stored value "accountName" into "Account name"
+  click "Save and Close"
+  check that page contains "Account saved" and stop test if fails
+  check that page contains stored value from "accountName" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

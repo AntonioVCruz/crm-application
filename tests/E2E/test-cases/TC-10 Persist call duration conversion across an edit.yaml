@@ -1,0 +1,17 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-create-call
+  orocrm-reopen-call
+  check that page contains "00:01:00" to the right of "Duration" and stop test if fails
+  click "Edit"
+  orocrm-reveal-call-fields
+  enter "59s" into "Duration"
+  click "Save and Close"
+  check that page contains "Call saved" and stop test if fails
+  orocrm-reopen-call
+  check that page contains "00:00:59" to the right of "Duration" and stop test if fails
+  check that page doesn't contain "00:01:00" to the right of "Duration" and stop test if fails
+  orocrm-delete-call
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-10]

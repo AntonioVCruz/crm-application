@@ -1,0 +1,6 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  click "Customers" roughly below "Dashboards"
+  click link exactly "Accounts"
+  check that button "Create Account" is enabled and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

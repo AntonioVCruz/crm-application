@@ -1,0 +1,62 @@
+name: orocrm-e2e-local
+x-app: &app
+  image: ${ORO_E2E_IMAGE:?Run the installer first}
+  env_file: ["${ORO_E2E_ENV_FILE:?Run the installer first}"]
+  working_dir: /var/www/oro
+  user: www-data
+  volumes:
+    - cache:/var/www/oro/var/cache
+    - logs:/var/www/oro/var/logs
+    - sessions:/var/www/oro/var/sessions
+    - private-data:/var/www/oro/var/data
+    - media:/var/www/oro/public/media
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: ${ORO_E2E_DB_IMAGE:?Run the installer first}
+    environment:
+      POSTGRES_USER: oro_e2e
+      POSTGRES_DB: oro_e2e
+      POSTGRES_PASSWORD: ${ORO_E2E_DB_PASSWORD:?Run the installer first}
+    volumes:
+      - database:/var/lib/postgresql
+      - ../../../config/uuid-ossp.sql:/docker-entrypoint-initdb.d/uuid-ossp.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U oro_e2e -d oro_e2e"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    mem_limit: 1g
+  console:
+    <<: *app
+    profiles: [tools]
+    entrypoint: [php, bin/console]
+  install:
+    <<: *app
+    profiles: [tools]
+    entrypoint: [php, tests/E2E/docker/install.php]
+    mem_limit: 2g
+    pids_limit: 128
+  app:
+    <<: *app
+    entrypoint: [php]
+    command: [-S, "0.0.0.0:8080", -t, public, tests/E2E/docker/router.php]
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+    ports: ["127.0.0.1:${ORO_E2E_PORT:-8099}:8080"]
+    mem_limit: 2g
+  consumer:
+    <<: *app
+    entrypoint: [php, bin/console]
+    command: [oro:message-queue:consume, --no-interaction, --time-limit=3600]
+    restart: unless-stopped
+    mem_limit: 1g
+volumes:
+  database:
+  cache:
+  logs:
+  sessions:
+  private-data:
+  media:

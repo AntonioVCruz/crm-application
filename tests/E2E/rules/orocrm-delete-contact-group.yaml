@@ -1,0 +1,11 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  orocrm-open-contact-groups
+  // Relative row targeting must be checked in the first browser probe.
+  click "Delete" to the right of stored value "groupLabel"
+  click "Yes, Delete"
+  orocrm-open-contact-groups
+  check that page doesn't contain stored value from "groupLabel" and stop test if fails
+  reload
+  check that page doesn't contain stored value from "groupLabel" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]

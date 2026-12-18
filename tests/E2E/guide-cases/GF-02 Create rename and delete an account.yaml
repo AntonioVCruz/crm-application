@@ -1,0 +1,17 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-account-data
+  orocrm-create-account
+  orocrm-reopen-account
+  save value stored value "accountName" as "originalAccountName"
+  generate from regex "E2EUpdatedAccount[a-z]{20}" and save as "accountName"
+  click "Edit"
+  enter stored value "accountName" into "Account name"
+  click "Save and Close"
+  check that page contains "Account saved" and stop test if fails
+  orocrm-reopen-account
+  check that page doesn't contain stored value from "originalAccountName" and stop test if fails
+  orocrm-delete-account
+  orocrm-log-out
+labels: [orocrm-guide, orocrm-all, gf-02]

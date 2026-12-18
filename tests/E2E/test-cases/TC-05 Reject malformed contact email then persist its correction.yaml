@@ -1,0 +1,18 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-new-contact-data
+  orocrm-open-contacts
+  click "Create Contact"
+  orocrm-fill-contact
+  enter "invalid-email" into "the text input immediately to the right of the Emails label in the contact form" using AI
+  click "Save and Close"
+  check that page contains "This value is not a valid email address." and stop test if fails
+  check that page doesn't contain "Contact saved" and stop test if fails
+  enter stored value "contactEmail" into "the text input immediately to the right of the Emails label in the contact form" using AI
+  orocrm-save-contact
+  orocrm-reopen-contact
+  check that page doesn't contain "invalid-email" and stop test if fails
+  orocrm-delete-contact
+  orocrm-log-out
+labels: [orocrm-phase4, orocrm-all, tc-05]

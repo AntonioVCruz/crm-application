@@ -1,0 +1,6 @@
+customSteps: |
+  orocrm-log-in
+  orocrm-open-contacts
+  check that page contains "There are no contacts"
+  orocrm-log-out
+labels: [orocrm-smoke, orocrm-phase4, orocrm-all, tc-01]

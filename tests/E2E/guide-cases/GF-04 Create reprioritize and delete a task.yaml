@@ -1,0 +1,20 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+customSteps: |
+  orocrm-log-in
+  orocrm-create-task
+  orocrm-reopen-task
+  check that page contains "Normal" to the right of "Priority" and stop test if fails
+  click "Edit"
+  // The native select retained Normal through programmatic select commands.
+  // Fixture order is Low, Normal, High: move down once from Normal.
+  click "Normal" to the right of "Priority" using the mouse
+  type arrow down
+  type enter
+  type tab
+  check that page contains "High" to the right of "Priority" using OCR and stop test if fails
+  click "Save and Close"
+  orocrm-reopen-task
+  check that page contains "High" to the right of "Priority" and stop test if fails
+  orocrm-delete-task
+  orocrm-log-out
+labels: [orocrm-guide, orocrm-all, gf-04]

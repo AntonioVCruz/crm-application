@@ -1,0 +1,15 @@
+# OroCRM browser flow. See PHASE4.md for scope and validation evidence.
+steps: |
+  // The caller must be viewing its own contact, after checking its generated identity.
+  // A Groups assertion can leave the Emails row above the viewport.
+  scroll up on "Groups" using the mouse
+  scroll up on "Groups" using the mouse
+  check that page contains stored value from "contactFirstName" and stop test if fails
+  check that page contains stored value from "contactEmail" and stop test if fails
+  click "Delete"
+  click "Yes, Delete"
+  orocrm-open-contacts
+  check that page doesn't contain stored value from "contactFirstName" and stop test if fails
+  reload
+  check that page doesn't contain stored value from "contactFirstName" and stop test if fails
+labels: [orocrm-phase4, orocrm-guide, orocrm-all]
